@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from backend.core.context.compaction import compaction
 from backend.core.context.window import Window
@@ -13,6 +13,9 @@ from backend.core.context.tokenbudget import TokenBudget
 from backend.core.context.payloads import fit_json, fit_tool_text
 from backend.core.provider.LlmProviderManager import LlmProvider
 from backend.core.models.ContextEvent import ContextEvent
+
+if TYPE_CHECKING:
+    from backend.core.models.MemoryItem import MemoryItem
 
 DEFAULT_INSTRUCTION = "You are Nora, an autonomous assistant."
 
@@ -686,7 +689,7 @@ class Builder:
         events: list[ContextEvent],
         task: dict[str, Any] | None = None,
         contributions=None,
-        similar_memories=None,
+        similar_memories: list[MemoryItem | ContextEvent] | None = None,
     ) -> list[dict[str, Any]]:
         """Build provider-ready messages from conversation events and optional retrievals.
 
