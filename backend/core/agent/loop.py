@@ -10,7 +10,6 @@ from backend.core.context.builder import Builder
 from backend.core.memory.ShortTerm.STM import STM
 from backend.core.models.ContextEvent import (
     ContextEvent,
-    ContextPriority,
     ContextRole,
     ContextType,
 )
@@ -40,15 +39,18 @@ class AgentLoop:
 
         self.toolmanager = ToolManager(self.config)
         self.security = self.toolmanager.security
-        self.toolmanager.set_llm_provider(self.provider)
-        self.toolmanager.set_context_store(self.memory, lambda: self.session_id)
 
         self.session_id: UUID | str = uuid4()
         self.stop_event = Event()
-        self.toolmanager.stop_event = self.stop_event
         self.tools: list[dict[str, Any]] = []
 
+        self.toolmanager.set_llm_provider(self.provider)
+        self.toolmanager.set_context_store(self.memory, lambda: self.session_id)
+        self.toolmanager.stop_event = self.stop_event
+
         runtime_config = self.config.get("runtime") or {}
+        if not isinstance(runtime_config, dict):
+            raise TypeError("config['runtime'] must be a dictionary")
         try:
             configured_limit = int(
                 runtime_config.get(
