@@ -57,20 +57,25 @@ class HttpResponse:
 
 
 def default_timeout() -> float:
+    configured = (
+        os.environ.get("AERIN_WEB_TIMEOUT")
+        or os.environ.get("EVANA_WEB_TIMEOUT")
+        or DEFAULT_TIMEOUT
+    )
     try:
-        value = float(os.environ.get("EVANA_WEB_TIMEOUT", DEFAULT_TIMEOUT))
-    except ValueError:
+        value = float(configured)
+    except (TypeError, ValueError):
         value = DEFAULT_TIMEOUT
 
     return min(max(value, 1.0), 120.0)
 
 
 def _allow_private() -> bool:
-    return os.environ.get("EVANA_WEB_ALLOW_PRIVATE", "").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-    }
+    configured = (
+        os.environ.get("AERIN_WEB_ALLOW_PRIVATE")
+        or os.environ.get("EVANA_WEB_ALLOW_PRIVATE", "")
+    )
+    return configured.strip().lower() in {"1", "true", "yes"}
 
 
 # ----------------------------------------------------------------------
