@@ -9,11 +9,11 @@ from typing import Any, Callable, ClassVar
 import httpx
 import ollama
 
-from src.engine.providers.ProviderBase import ProviderBase
-from src.engine.errors import OutputTokenLimitError
-from src.models.LLMInput import LLMInput
-from src.models.LLMResult import LLMResult
-from src.utils.logger import get_logger
+from core.provider.providers.ProviderBase import ProviderBase
+from core.provider.errors import OutputTokenLimitError
+from core.models.LLMInput import LLMInput
+from core.models.LLMResult import LLMResult
+from utils.logger import get_logger
 
 logger = get_logger("[OLLAMA]")
 
@@ -25,7 +25,11 @@ class OllamaProvider(ProviderBase):
     defaultModel = "qwen3.6:35b-a3b-q4_K_M"
     studio_output_token_key = "num_predict"
     studio_native_context = True
-    defaultConfig: ClassVar[dict] = {"temperature": 0.3, "num_ctx": 32768, "num_predict": 8192}
+    defaultConfig: ClassVar[dict] = {
+        "temperature": 0.3,
+        "num_ctx": 32768,
+        "num_predict": 8192,
+    }
     DEFAULT_THINK: ClassVar[Any] = None
 
     @staticmethod
@@ -201,7 +205,7 @@ class OllamaProvider(ProviderBase):
             host=host,
             timeout=httpx.Timeout(
                 connect=connect_timeout, read=read_timeout, write=30, pool=10
-            )
+            ),
         )
         started = time.monotonic()
         progress = {"last_chunk": started, "chunks": 0, "phase": "waiting for response"}

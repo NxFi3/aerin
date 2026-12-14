@@ -1,11 +1,9 @@
-# src/Engine/providers/ProviderBase.py
 
 from abc import ABC, abstractmethod
 from ast import Dict
 from typing import ClassVar
-from src.models.LLMResult import LLMResult
-from src.models.LLMInput import LLMInput
-
+from core.models.LLMResult import LLMResult
+from core.models.LLMInput import LLMInput
 
 class ProviderBase(ABC):
     """

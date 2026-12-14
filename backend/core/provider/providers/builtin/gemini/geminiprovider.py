@@ -14,11 +14,10 @@ try:
 except ImportError:
     genai = types = None
 
-from src.engine.providers.ProviderBase import ProviderBase
-from src.engine.errors import OutputTokenLimitError
-from src.engine.transport import emit, remote_options, seconds, supervise
-from src.models.LLMResult import LLMResult
-
+from core.provider.providers.ProviderBase import ProviderBase
+from core.provider.errors import OutputTokenLimitError
+from core.provider.transport import emit, remote_options, seconds, supervise
+from core.models.LLMResult import LLMResult
 
 class GeminiProvider(ProviderBase):
     name = "gemini"

@@ -3,8 +3,8 @@
 from pathlib import Path
 import importlib
 import inspect
-from src.utils.logger import get_logger
-from src.engine.providers.ProviderBase import ProviderBase
+from utils.logger import get_logger
+from core.provider.providers.ProviderBase import ProviderBase
 
 
 class ProviderRegistry:
