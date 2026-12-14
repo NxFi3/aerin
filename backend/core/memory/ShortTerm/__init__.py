@@ -1,8 +1,6 @@
-# src.memories/__init__.py
-from src.memories.stm.STM import STM
-from src.memories.stm.stmdatabase import STMDatabase
+"""Short-term memory public exports."""
 
-__all__ = [
-    "STM",
-    "STMDatabase",
-]
+from backend.core.memory.ShortTerm.STM import STM
+from backend.core.memory.ShortTerm.database import STMDatabase
+
+__all__ = ["STM", "STMDatabase"]
