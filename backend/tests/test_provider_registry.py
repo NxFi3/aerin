@@ -1,7 +1,7 @@
 """Provider registry smoke tests. Run with PYTHONPATH=backend pytest backend/tests."""
 
-from core.provider.providers.Registry import ProviderRegistry
-from core.provider.providers.ProviderBase import ProviderBase
+from backend.core.provider.providers.Registry import ProviderRegistry
+from backend.core.provider.providers.ProviderBase import ProviderBase
 
 
 def test_builtin_provider_discovery_is_complete_and_stable():
@@ -22,7 +22,7 @@ def test_provider_lookup_is_case_insensitive():
 
 
 def test_manager_switches_provider_and_keeps_independent_profiles():
-    from core.provider.LlmProviderManager import LlmProvider
+    from backend.core.provider.LlmProviderManager import LlmProvider
 
     manager = LlmProvider({"llm": {"provider": "ollama", "provider_config": {
         "model_name": "local-test-model", "generation_config": {"temperature": 0.1}

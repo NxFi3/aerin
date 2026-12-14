@@ -6,8 +6,8 @@ import importlib
 import inspect
 from pathlib import Path
 
-from core.provider.providers.ProviderBase import ProviderBase
-from core.utils.logger import get_logger
+from ...provider.providers.ProviderBase import ProviderBase
+from ...utils.logger import get_logger
 
 
 class ProviderRegistry:
@@ -27,7 +27,7 @@ class ProviderRegistry:
         for item in sorted(self.providers_path.iterdir()):
             if not item.is_dir() or item.name.startswith("_") or not (item / "__init__.py").is_file():
                 continue
-            module_name = f"core.provider.providers.builtin.{item.name}"
+            module_name = f"{__package__}.builtin.{item.name}"
             try:
                 module = importlib.import_module(module_name)
             except Exception:

@@ -1,5 +1,4 @@
-from core.utils.logger import get_logger
-from sentence_transformers import SentenceTransformer
+from ..utils.logger import get_logger
 import numpy as np
 
 logger = get_logger("[EMBEDDING]")
@@ -11,6 +10,14 @@ class EmbeddingModel:
 
         self.default_model = "intfloat/multilingual-e5-base"
         model_name = model_name or self.default_model
+
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:
+            raise RuntimeError(
+                "EmbeddingModel requires the optional 'sentence-transformers' package. "
+                "Install it with: pip install sentence-transformers"
+            ) from exc
 
         try:
             logger.info(f"Loading embedding model: {model_name}")

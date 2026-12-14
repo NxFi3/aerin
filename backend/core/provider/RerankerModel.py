@@ -1,5 +1,4 @@
-from sentence_transformers import CrossEncoder
-from core.utils.logger import get_logger
+from ..utils.logger import get_logger
 
 logger = get_logger("[RERANKER]")
 
@@ -7,6 +6,14 @@ logger = get_logger("[RERANKER]")
 class Reranker:
 
     def __init__(self, model_name: str = None):
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError as exc:
+            raise RuntimeError(
+                "Reranker requires the optional 'sentence-transformers' package. "
+                "Install it with: pip install sentence-transformers"
+            ) from exc
+
         self.default_model = "BAAI/bge-reranker-v2-m3"
         model_name = model_name or self.default_model
         try:

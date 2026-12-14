@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 from typing import ClassVar
@@ -10,16 +9,17 @@ from uuid import uuid4
 
 import httpx
 
-from core.provider.providers.ProviderBase import ProviderBase
-from core.provider.errors import OutputTokenLimitError
-from core.provider.transport import (
+from .....provider.providers.ProviderBase import ProviderBase
+from .....provider.errors import OutputTokenLimitError
+from .....provider.transport import (
+    run_sync,
     canonical_messages,
     emit,
     remote_options,
     seconds,
     supervise,
 )
-from core.models.LLMResult import LLMResult
+from .....models.LLMResult import LLMResult
 
 
 class OpenRouterProvider(ProviderBase):
@@ -31,7 +31,10 @@ class OpenRouterProvider(ProviderBase):
     defaultConfig: ClassVar[dict] = {"temperature": 0.3}
 
     def generate(self, inputs):
-        return asyncio.run(self._request(inputs))
+        return run_sync(self._request(inputs))
+
+    async def agenerate(self, inputs):
+        return await self._request(inputs)
 
     async def _request(self, inputs):
         key = os.getenv("OPENROUTER_API_KEY")

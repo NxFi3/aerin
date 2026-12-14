@@ -5,6 +5,25 @@ from __future__ import annotations
 import asyncio
 import math
 import time
+from concurrent.futures import ThreadPoolExecutor
+
+
+def run_sync(coroutine):
+    """Run an async provider request behind the synchronous provider API.
+
+    Most of the context/runtime layer is synchronous. When called from a
+    notebook or other thread that already owns an event loop, the coroutine is
+    executed in a short-lived worker thread instead of nesting ``asyncio.run``
+    inside that event loop. This synchronous call still blocks its caller;
+    async applications should use ``agenerate`` instead.
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coroutine)
+
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm-provider") as pool:
+        return pool.submit(asyncio.run, coroutine).result()
 
 
 def emit(callback, kind, **payload):

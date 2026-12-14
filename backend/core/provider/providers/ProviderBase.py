@@ -1,14 +1,15 @@
 """Stable provider interface shared by all model backends."""
 
 from abc import ABC, abstractmethod
+import asyncio
 from typing import ClassVar
 
-from core.models.LLMInput import LLMInput
-from core.models.LLMResult import LLMResult
+from ...models.LLMInput import LLMInput
+from ...models.LLMResult import LLMResult
 
 
 class ProviderBase(ABC):
-    """Base contract for a synchronous provider generation call."""
+    """Base contract for synchronous and asynchronous provider calls."""
 
     name: ClassVar[str] = ""
     defaultModel: ClassVar[str] = ""
@@ -19,7 +20,14 @@ class ProviderBase(ABC):
 
     @abstractmethod
     def generate(self, inputs: LLMInput) -> LLMResult:
-        """Generate one assistant response from normalized input."""
+        """Generate one assistant response through the synchronous API."""
+
+    async def agenerate(self, inputs: LLMInput) -> LLMResult:
+        """Async compatibility for synchronous adapters.
+
+        Providers with native async transports should override this method.
+        """
+        return await asyncio.to_thread(self.generate, inputs)
 
     def __repr__(self) -> str:
         return f"<provider name='{self.name}'>"

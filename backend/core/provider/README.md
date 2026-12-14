@@ -1,40 +1,60 @@
-# Aerin Provider Core
+# Provider Core
 
-This folder contains the provider adapter interface, built-in provider registry,
-provider manager, common transport helpers, and normalized LLM request/result models.
+This package contains the provider adapter interface, built-in provider registry,
+provider manager, shared transport helpers, and normalized LLM request/result models.
 
 ## Import and run
 
-Run from the repository root with `backend` on Python's import path:
+Run commands from the repository root; no manual `sys.path` edits are required:
 
 ```bash
-export PYTHONPATH="$PWD/backend"
-python -c 'from core.provider.providers.Registry import ProviderRegistry; print(ProviderRegistry().discover())'
+python -c 'from backend.core.provider.providers.Registry import ProviderRegistry; print(ProviderRegistry().discover())'
 ```
 
-Built-in provider packages are discovered from `providers/builtin/*` and must
-export their concrete `ProviderBase` implementation in package `__all__`.
+Built-in provider packages are discovered from `providers/builtin/*`. Each package
+must export its concrete `ProviderBase` subclass in `__all__`.
+
+## Generation APIs
+
+The provider manager exposes two equivalent entry points:
+
+```python
+# Synchronous application code
+result = llm.generate(messages)
+
+# Jupyter notebooks and async application code
+result = await llm.agenerate(messages)
+```
+
+Both return the same canonical `LLMResult`. The async API uses native async
+transports where available and runs synchronous adapters in a worker thread.
+Incremental `thinking_delta`, `content_delta`, and lifecycle events are delivered
+through the `on_event` callback; this is the streaming interface used by the
+current runtime.
 
 ## Optional dependencies and credentials
 
-- Ollama: install the `ollama` Python client and run an Ollama server. Provider
-  discovery works even if this optional client is not installed; generation then
-  returns an explicit dependency error.
-- OpenRouter: `httpx` and `OPENROUTER_API_KEY`.
-- Groq: `httpx` and `GROQ_API_KEY`.
+- Ollama: install the optional `ollama` Python package and run an Ollama server.
+  Provider discovery works without the SDK; generation then returns an explicit
+  dependency error.
+- Provider HTTP transports: `httpx` (required by the built-in HTTP adapters).
+- OpenRouter: `OPENROUTER_API_KEY`.
+- Groq: `GROQ_API_KEY`.
 - Gemini: `google-genai` and `GEMINI_API_KEY` (or `GOOGLE_API_KEY`).
+- Embeddings/reranking: `sentence-transformers`, loaded only when those adapters
+  are instantiated.
 
-Provider-specific settings are passed through `LLMInput.options`. Common local
-settings are stripped by `remote_options` before OpenAI-compatible remote calls.
-The facade is synchronous; adapters use async I/O internally and return a single
-canonical `LLMResult`. Streaming progress is sent through `stream_callback`.
+Provider-specific settings are passed through `LLMInput.options`. Shared local
+settings are removed or translated by `remote_options` before OpenAI-compatible
+remote calls. Secrets are read from environment variables rather than stored in
+provider configuration.
 
 ## Smoke tests
 
 ```bash
-PYTHONPATH=backend pytest backend/tests/test_provider_registry.py
+python -m pytest -q backend/tests
 python -m compileall -q backend/core
 ```
 
-Live API tests require provider credentials and are intentionally not part of
-these offline smoke tests.
+Live API tests require provider credentials and an available provider server;
+they are intentionally not part of the offline smoke tests.

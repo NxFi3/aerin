@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 from typing import ClassVar
@@ -14,10 +13,10 @@ try:
 except ImportError:
     genai = types = None
 
-from core.provider.providers.ProviderBase import ProviderBase
-from core.provider.errors import OutputTokenLimitError
-from core.provider.transport import emit, remote_options, seconds, supervise
-from core.models.LLMResult import LLMResult
+from .....provider.providers.ProviderBase import ProviderBase
+from .....provider.errors import OutputTokenLimitError
+from .....provider.transport import emit, remote_options, run_sync, seconds, supervise
+from .....models.LLMResult import LLMResult
 
 class GeminiProvider(ProviderBase):
     name = "gemini"
@@ -44,11 +43,19 @@ class GeminiProvider(ProviderBase):
     def _convert_messages(messages):
         contents, systems, names, response_ids = [], [], {}, {}
         for m in messages:
-            # DAENA_COMPUTER_GEMINI_V1
+            # Keep desktop-image conversion optional so ordinary Gemini calls
+            # do not depend on the desktop integration package.
             if m.get("role") == "user" and m.get("computer_image"):
-                from src.tools.builtin.computer_use.integration import (
-                    gemini_image_parts,
-                )
+                try:
+                    from src.tools.builtin.computer_use.integration import (
+                        gemini_image_parts,
+                    )
+                except ImportError as exc:
+                    raise RuntimeError(
+                        "Gemini computer-image input requires the optional "
+                        "desktop computer-use integration, which is not "
+                        "included in this provider package."
+                    ) from exc
 
                 contents.append(
                     types.Content(role="user", parts=gemini_image_parts(m, types))
@@ -127,10 +134,21 @@ class GeminiProvider(ProviderBase):
                 )
         return contents, "\n\n".join(systems) or None
 
+    @staticmethod
+    def _ensure_available():
+        if genai is None or types is None:
+            raise RuntimeError(
+                "Gemini requires the optional 'google-genai' package. "
+                "Install it with: pip install google-genai"
+            )
+
     def generate(self, inputs):
-        if genai is None:
-            raise RuntimeError("Install daena-agent[gemini] to use Gemini")
-        return asyncio.run(self._request(inputs))
+        self._ensure_available()
+        return run_sync(self._request(inputs))
+
+    async def agenerate(self, inputs):
+        self._ensure_available()
+        return await self._request(inputs)
 
     async def _request(self, inputs):
         key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")

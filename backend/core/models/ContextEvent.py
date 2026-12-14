@@ -1,4 +1,4 @@
-# src/models/ContextEvent.py
+"""Typed events used to construct the model-visible conversation context."""
 from dataclasses import dataclass, field
 from enum import StrEnum
 from uuid import UUID, uuid4
