@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from inspect import isawaitable
 from typing import Any, Callable
 
 from ..models.LLMInput import LLMInput
 from ..models.LLMResult import LLMResult
 from ..provider.providers.Registry import ProviderRegistry
+from ..provider.transport import run_sync
 from ..utils.logger import get_logger
 
 logger = get_logger("LLM")
@@ -179,6 +181,11 @@ class LlmProvider:
             messages, tools, images, options, on_event, stop_event
         )
         result = self.model.generate(inputs)
+        # Tolerate legacy adapters that implemented generate() as async def.
+        # The public generate() API remains synchronous; async callers should
+        # use agenerate(). run_sync also handles callers already in an event loop.
+        if isawaitable(result):
+            result = run_sync(result)
         return self._validate_result(result, self.provider_name)
 
     async def agenerate(

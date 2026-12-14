@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 import asyncio
+from inspect import isawaitable
 from typing import ClassVar
 
 from ...models.LLMInput import LLMInput
@@ -27,7 +28,11 @@ class ProviderBase(ABC):
 
         Providers with native async transports should override this method.
         """
-        return await asyncio.to_thread(self.generate, inputs)
+        result = await asyncio.to_thread(self.generate, inputs)
+        # Compatibility for adapters that historically exposed async generate().
+        if isawaitable(result):
+            result = await result
+        return result
 
     def __repr__(self) -> str:
         return f"<provider name='{self.name}'>"

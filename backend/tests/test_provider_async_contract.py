@@ -19,6 +19,62 @@ class _FakeProvider(ProviderBase):
 
 
 
+
+
+class _LegacyAsyncGenerateProvider(ProviderBase):
+    """Models a third-party adapter with async def generate() from an older API."""
+
+    name = "legacy-async"
+    defaultModel = "legacy-model"
+
+    async def generate(self, inputs):
+        await asyncio.sleep(0)
+        return LLMResult(
+            "async legacy",
+            {"role": "assistant", "content": "async legacy"},
+            [],
+            None,
+            1,
+        )
+
+
+def test_provider_base_async_fallback_awaits_legacy_async_generate():
+    provider = _LegacyAsyncGenerateProvider()
+    inputs = LLMInput(
+        model_name="legacy-model",
+        messages=[{"role": "user", "content": "hello"}],
+    )
+
+    result = asyncio.run(provider.agenerate(inputs))
+
+    assert result.response == "async legacy"
+
+
+def test_manager_sync_api_bridges_legacy_async_provider_inside_running_loop():
+    manager = LlmProvider({"llm": {"provider": "ollama", "provider_config": {}}})
+    manager.model = _LegacyAsyncGenerateProvider()
+    manager.provider_name = "legacy-async"
+
+    async def caller():
+        # generate() is deliberately blocking; its bridge must not nest asyncio.run.
+        result = manager.generate([{"role": "user", "content": "hello"}])
+        assert result.response == "async legacy"
+
+    asyncio.run(caller())
+
+
+def test_manager_async_api_supports_legacy_async_generate_provider():
+    manager = LlmProvider({"llm": {"provider": "ollama", "provider_config": {}}})
+    manager.model = _LegacyAsyncGenerateProvider()
+    manager.provider_name = "legacy-async"
+
+    result = asyncio.run(
+        manager.agenerate([{"role": "user", "content": "hello"}])
+    )
+
+    assert result.response == "async legacy"
+
+
 def test_run_sync_is_safe_when_caller_has_running_event_loop():
     async def operation():
         await asyncio.sleep(0)

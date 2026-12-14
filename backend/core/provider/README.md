@@ -24,6 +24,9 @@ result = llm.generate(messages)
 
 # Jupyter notebooks and async application code
 result = await llm.agenerate(messages)
+
+# Do not write: await llm.generate(messages)
+# generate() is the blocking synchronous API; agenerate() is the async API.
 ```
 
 Both return the same canonical `LLMResult`. The async API uses native async
