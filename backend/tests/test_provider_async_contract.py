@@ -175,26 +175,21 @@ def test_manager_sync_api_still_works_outside_running_event_loop():
     assert result.response == "sync"
 
 
-def test_explicit_completion_protocol_is_only_added_when_finish_tool_is_available():
+def test_builder_populates_window_with_current_public_api():
     from backend.core.context.builder import Builder
     from backend.core.context.window import Window
 
     builder = Builder.__new__(Builder)
     builder.system_instruction = "Base assistant instruction"
-    builder.config = {"runtime": {"completion_protocol": "explicit"}}
+    builder.config = {}
     builder.runtime_instruction_source = None
     builder.skill_registry = None
     builder.window = Window()
     builder._build_conversation = lambda events, task: []
 
-    builder._populate_window([], None, None, None, available_tool_names=set())
-    assert "task_finish" not in builder.window.system_instruction
+    builder._populate_window([], None)
 
-    builder._populate_window(
-        [], None, None, None, available_tool_names={"task_finish"}
-    )
-    assert "task_finish" in builder.window.system_instruction
-    assert "ordinary conversational questions" in builder.window.system_instruction
+    assert builder.window.system_instruction == "Base assistant instruction"
 
 
 def test_manager_rejects_malformed_provider_configuration():
