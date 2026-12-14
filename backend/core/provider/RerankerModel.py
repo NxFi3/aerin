@@ -1,5 +1,3 @@
-# src/Engine/RerankerModel.py
-
 from sentence_transformers import CrossEncoder
 from src.utils.logger import get_logger
 
