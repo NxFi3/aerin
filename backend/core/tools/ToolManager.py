@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -788,7 +789,22 @@ class ToolManager:
         if not tool_calls:
             return {"calls": [], "results": []}
 
+        call_started_at: list[float] = []
         for incoming_call in tool_calls:
+            started = time.perf_counter()
+            call_started_at.append(started)
+            if isinstance(incoming_call, ToolCall):
+                self.logger.info(
+                    "Tool requested: name=%s call_id=%s argument_keys=%s",
+                    incoming_call.name,
+                    incoming_call.id,
+                    sorted((incoming_call.args or {}).keys()),
+                )
+            else:
+                self.logger.warning(
+                    "Invalid tool request received: type=%s",
+                    type(incoming_call).__name__,
+                )
             if not isinstance(incoming_call, ToolCall):
                 invalid_call = ToolCall(name="", valid=False)
                 calls.append(invalid_call)
@@ -1031,5 +1047,29 @@ class ToolManager:
                         },
                     )
                 )
+
+        for index, (call, result) in enumerate(zip(calls, results)):
+            duration_ms = round((time.perf_counter() - call_started_at[index]) * 1000, 2)
+            call_id = getattr(call, "id", None)
+            if result.success:
+                self.logger.info(
+                    "Tool completed: name=%s call_id=%s duration_ms=%s",
+                    result.name, call_id, duration_ms,
+                )
+            else:
+                error = (result.content or {}).get("error", {}) if isinstance(result.content, dict) else {}
+                error_type = error.get("type", "unknown") if isinstance(error, dict) else str(error)
+                if error_type == "security_denied":
+                    self.logger.warning(
+                        "Tool denied: name=%s call_id=%s rule=%s duration_ms=%s",
+                        result.name, call_id,
+                        (result.metadata or {}).get("security_rule", "unknown"),
+                        duration_ms,
+                    )
+                else:
+                    self.logger.error(
+                        "Tool failed: name=%s call_id=%s error_type=%s duration_ms=%s",
+                        result.name, call_id, error_type, duration_ms,
+                    )
 
         return {"calls": calls, "results": results}
