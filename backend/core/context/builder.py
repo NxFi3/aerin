@@ -691,8 +691,8 @@ class Builder:
         """Build provider-ready messages from conversation events and optional retrievals.
 
         Retrieval is deliberately performed by the caller (normally the Agent).
-        The Builder only renders the supplied events/task/contributions and fits
-        the result to the configured model context budget.
+        The Builder only renders supplied events, task, contributions, and ranked
+        similar memories (MemoryItem or ContextEvent) and fits them to the budget.
         """
         task_key = str((task or {}).get("id", ""))
         if task_key != getattr(self, "_history_task", None):
