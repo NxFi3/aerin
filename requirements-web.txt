@@ -1,0 +1,3 @@
+# Optional dependencies for web_search and PDF text extraction in web_fetch.
+ddgs>=9,<10
+pypdf>=5,<7
