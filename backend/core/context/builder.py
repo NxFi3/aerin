@@ -686,6 +686,7 @@ class Builder:
         events: list[ContextEvent],
         task: dict[str, Any] | None = None,
         contributions=None,
+        similar_memories=None,
     ) -> list[dict[str, Any]]:
         """Build provider-ready messages from conversation events and optional retrievals.
 
@@ -876,10 +877,14 @@ class Builder:
             else []
         )
 
-        from backend.core.context.contributions import contribution_messages
+        from backend.core.context.contributions import (
+            contribution_messages,
+            similar_memory_contributions,
+        )
 
+        retrieved = [*(contributions or ()), *similar_memory_contributions(similar_memories)]
         contributed = contribution_messages(
-            contributions or (),
+            retrieved,
             max_chars=min(
                 6000,
                 int(
