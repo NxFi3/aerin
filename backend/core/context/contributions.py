@@ -27,6 +27,62 @@ class ContextContribution:
             raise TypeError("Context contribution content must be text")
 
 
+
+def similar_memory_contributions(values):
+    """Convert ranked STM/LTM search results into prompt-safe contributions.
+
+    The caller owns retrieval and ranking. This adapter only extracts the
+    textual memory payload and preserves source/type/score metadata.
+    """
+    from backend.core.models.ContextEvent import ContextEvent
+    from backend.core.models.MemoryItem import MemoryItem
+
+    converted = []
+    for item in values or ():
+        if isinstance(item, ContextContribution):
+            converted.append(item)
+            continue
+
+        if isinstance(item, ContextEvent):
+            content = str(item.content or "").strip()
+            if not content:
+                continue
+            converted.append(
+                ContextContribution(
+                    id=str(item.id),
+                    source="stm",
+                    kind=f"{item.role.value}:{item.type.value}",
+                    content=content,
+                )
+            )
+            continue
+
+        if isinstance(item, MemoryItem):
+            content = str(item.value or "").strip()
+            if not content:
+                continue
+            metadata = {
+                "importance": item.importance,
+                "raw_score": item.raw_score,
+            }
+            converted.append(
+                ContextContribution(
+                    id=str(item.id),
+                    source="ltm",
+                    kind=str(item.mem_type or "memory"),
+                    content=content + "\\n[Memory metadata] " + json.dumps(
+                        metadata, ensure_ascii=False, default=str
+                    ),
+                )
+            )
+            continue
+
+        raise TypeError(
+            "similar_memories must contain MemoryItem, ContextEvent, "
+            "or ContextContribution records"
+        )
+    return converted
+
 def contribution_messages(values, *, max_chars=6000):
     """Render at most 32 unique records; invalid records are caller errors.
 
