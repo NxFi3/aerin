@@ -1067,9 +1067,19 @@ class ToolManager:
                         duration_ms,
                     )
                 else:
+                    detail = (
+                        str(error.get("message", "")).replace("\\n", " ").strip()
+                        if isinstance(error, dict)
+                        else ""
+                    )
+                    detail = " ".join(detail.split())[:240]
                     self.logger.error(
-                        "Tool failed: name=%s call_id=%s error_type=%s duration_ms=%s",
-                        result.name, call_id, error_type, duration_ms,
+                        "Tool failed: name=%s call_id=%s error_type=%s detail=%s duration_ms=%s",
+                        result.name,
+                        call_id,
+                        error_type,
+                        detail or "n/a",
+                        duration_ms,
                     )
 
         return {"calls": calls, "results": results}
