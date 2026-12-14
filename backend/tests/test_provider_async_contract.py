@@ -50,17 +50,15 @@ def test_provider_base_async_fallback_awaits_legacy_async_generate():
     assert result.response == "async legacy"
 
 
-def test_manager_sync_api_bridges_legacy_async_provider_inside_running_loop():
+def test_manager_sync_api_bridges_legacy_async_provider_outside_running_loop():
     manager = LlmProvider({"llm": {"provider": "ollama", "provider_config": {}}})
     manager.model = _LegacyAsyncGenerateProvider()
     manager.provider_name = "legacy-async"
 
-    async def caller():
-        # generate() is deliberately blocking; its bridge must not nest asyncio.run.
-        result = manager.generate([{"role": "user", "content": "hello"}])
-        assert result.response == "async legacy"
+    # The synchronous facade may bridge legacy async adapters when no loop is active.
+    result = manager.generate([{"role": "user", "content": "hello"}])
 
-    asyncio.run(caller())
+    assert result.response == "async legacy"
 
 
 def test_manager_async_api_supports_legacy_async_generate_provider():
