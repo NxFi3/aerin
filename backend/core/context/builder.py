@@ -57,21 +57,7 @@ class Builder:
     """Build and budget provider-visible messages without doing retrieval."""
 
     MAX_TOOL_CHARS = 8000
-    MAX_EXECUTION_STATE_CHARS = 5000
-    MAX_WORKSPACE_ENTRIES_FOR_CONTEXT = 40
-
     DEFAULT_COMPACTION_TRIGGER_RATIO = 0.72
-
-    # When the execution state is too large, drop sections in this order
-    # (least decision-critical first) instead of cutting the JSON mid-string.
-    _EXECUTION_STATE_DROP_ORDER = (
-        "artifacts",
-        "observations",
-        "facts",
-        "progress",
-        "recent_actions",
-        "processes",
-    )
 
     def __init__(self, config: dict[str, Any], llm_provider: LlmProvider) -> None:
         self.config = config
@@ -452,311 +438,28 @@ class Builder:
 
         return sanitized
 
-    def _compact_execution_state(
-        self,
-        agent_state: dict[str, Any] | None,
-        progress: dict[str, Any] | None,
-        working_set: dict[str, Any] | None,
-        observation: dict[str, Any] | None,
-        recent_actions: dict[str, Any] | None,
-    ) -> str:
-        # Keep decision-critical state first. The final budget truncation should
-        # never hide the latest failed verification behind an artifact list.
-        state: dict[str, Any] = {}
-
-        if isinstance(agent_state, dict):
-            state["agent"] = {
-                key: agent_state.get(key)
-                for key in ("status", "tool", "action", "target", "iteration", "error")
-                if agent_state.get(key) not in (None, "", [])
-            }
-
-        if isinstance(working_set, dict):
-            if working_set.get("file_read_history"):
-                state["file_read_history"] = working_set["file_read_history"]
-            if "active_process_ids" in working_set:
-                state["active_process_ids"] = working_set["active_process_ids"]
-            phase = working_set.get("execution_phase")
-            if phase:
-                state["phase"] = str(phase).strip()
-
-            workspace_guidance = working_set.get("workspace_guidance")
-            if isinstance(workspace_guidance, str) and workspace_guidance.strip():
-                state["workspace_guidance"] = self._truncate(
-                    workspace_guidance,
-                    700,
-                )
-
-            available_tools = working_set.get("available_tools")
-            if isinstance(available_tools, (list, tuple, set)):
-                state["available_tools"] = sorted(
-                    {str(name).strip() for name in available_tools if str(name).strip()}
-                )
-
-            tool_choice = working_set.get("tool_choice")
-            if isinstance(tool_choice, dict) and tool_choice:
-                state["tool_guidance"] = {
-                    str(key): self._truncate(str(value), 180)
-                    for key, value in list(tool_choice.items())[:8]
-                    if str(key).strip() and str(value).strip()
-                }
-
-            inventory = working_set.get("workspace_inventory")
-            if isinstance(inventory, list):
-                workspace_state = {
-                    "file_count": working_set.get("workspace_file_count", 0),
-                    "directory_count": working_set.get("workspace_directory_count", 0),
-                    "truncated": bool(
-                        working_set.get("workspace_inventory_truncated", False)
-                    ),
-                    "entries": [],
-                }
-                for item in inventory[: self.MAX_WORKSPACE_ENTRIES_FOR_CONTEXT]:
-                    if not isinstance(item, dict):
-                        continue
-                    workspace_state["entries"].append(
-                        {
-                            key: item.get(key)
-                            for key in ("path", "type", "size")
-                            if item.get(key) not in (None, "")
-                        }
-                    )
-                state["workspace"] = workspace_state
-
-            plan_progress = working_set.get("plan_progress")
-            if isinstance(plan_progress, dict) and plan_progress:
-                state["plan_progress"] = {
-                    key: plan_progress.get(key)
-                    for key in (
-                        "step",
-                        "started_iteration",
-                        "started_revision",
-                        "successful_actions",
-                        "failed_actions",
-                        "last_result_success",
-                        "last_result_terminal",
-                        "last_result_tool",
-                        "last_result_iteration",
-                    )
-                    if plan_progress.get(key) not in (None, "", [])
-                }
-
-            last_failed = working_set.get("last_failed_verification")
-            if isinstance(last_failed, dict) and last_failed:
-                compact_failed = dict(last_failed)
-                compact_failed["output_excerpt"] = self._truncate(
-                    str(compact_failed.get("output_excerpt", "")),
-                    3200,
-                )
-                if isinstance(compact_failed.get("diagnostic_excerpt"), str):
-                    compact_failed["diagnostic_excerpt"] = self._truncate(
-                        compact_failed["diagnostic_excerpt"],
-                        1600,
-                    )
-                compact_failed.pop("scope_key", None)
-                state["last_failed_verification"] = compact_failed
-
-            verification = working_set.get("verification")
-            if isinstance(verification, dict) and verification:
-                compact_verification = dict(verification)
-                compact_verification["output_excerpt"] = self._truncate(
-                    str(compact_verification.get("output_excerpt", "")),
-                    1200,
-                )
-                if isinstance(compact_verification.get("diagnostic_excerpt"), str):
-                    compact_verification["diagnostic_excerpt"] = self._truncate(
-                        compact_verification["diagnostic_excerpt"],
-                        1000,
-                    )
-                state["verification"] = compact_verification
-
-            processes = working_set.get("processes")
-            if isinstance(processes, dict) and processes:
-                compact_processes: dict[str, Any] = {}
-                for process_id, item in list(processes.items())[-6:]:
-                    if not isinstance(item, dict):
-                        continue
-                    compact = {
-                        key: item.get(key)
-                        for key in (
-                            "process_id",
-                            "status",
-                            "exit_code",
-                            "pid",
-                            "iteration",
-                            "command",
-                            "workdir",
-                            "success",
-                        )
-                        if item.get(key) not in (None, "", [])
-                    }
-                    for key in ("stdout", "stderr"):
-                        if isinstance(item.get(key), str) and item[key].strip():
-                            compact[key] = self._truncate(item[key], 300)
-                    compact_processes[str(process_id)] = compact
-                if compact_processes:
-                    state["processes"] = compact_processes
-
-            facts = working_set.get("facts")
-            if isinstance(facts, list) and facts:
-                state["facts"] = [str(item) for item in facts[-5:]]
-
-            unresolved = working_set.get("unresolved")
-            if isinstance(unresolved, list) and unresolved:
-                state["unresolved"] = [str(item) for item in unresolved[-5:]]
-
-            artifacts = working_set.get("artifacts")
-            if isinstance(artifacts, dict) and artifacts:
-                compact_artifacts: dict[str, Any] = {}
-                for path, item in list(artifacts.items())[-4:]:
-                    if not isinstance(item, dict):
-                        continue
-                    compact = {
-                        key: item.get(key)
-                        for key in (
-                            "status",
-                            "known",
-                            "last_operation",
-                            "last_iteration",
-                        )
-                        if key in item
-                    }
-                    preview = item.get("preview")
-                    if isinstance(preview, str) and preview.strip():
-                        compact["preview"] = self._truncate(preview, 450)
-                    compact_artifacts[str(path)] = compact
-                if compact_artifacts:
-                    state["artifacts"] = compact_artifacts
-
-        if isinstance(progress, dict):
-            items = progress.get("items")
-            if isinstance(items, list) and items:
-                state["progress"] = [str(item) for item in items[-4:]]
-
-        if isinstance(recent_actions, dict):
-            items = recent_actions.get("items")
-            if isinstance(items, list) and items:
-                state["recent_actions"] = [
-                    {
-                        key: item.get(key)
-                        for key in (
-                            "iteration",
-                            "tool",
-                            "action",
-                            "target",
-                            "outcome",
-                            "summary",
-                        )
-                        if item.get(key) not in (None, "")
-                    }
-                    for item in items[-4:]
-                    if isinstance(item, dict)
-                ]
-
-        if isinstance(observation, dict):
-            items = observation.get("items")
-            if isinstance(items, list) and items:
-                compact_observations: list[dict[str, Any]] = []
-                for item in items[-2:]:
-                    if not isinstance(item, dict):
-                        continue
-                    compact = {
-                        key: item.get(key)
-                        for key in ("tool", "success", "summary", "effects")
-                        if key in item
-                    }
-                    evidence = item.get("evidence")
-                    if isinstance(evidence, dict):
-                        evidence_copy = dict(evidence)
-                        for key in (
-                            "content",
-                            "stdout",
-                            "stderr",
-                            "diagnostic_excerpt",
-                        ):
-                            if isinstance(evidence_copy.get(key), str):
-                                evidence_copy[key] = self._truncate(
-                                    evidence_copy[key],
-                                    500,
-                                )
-                        compact["evidence"] = evidence_copy
-                    compact_observations.append(compact)
-                if compact_observations:
-                    state["observations"] = compact_observations
-
-        if not state:
-            return ""
-
-        rendered = json.dumps(state, ensure_ascii=False, default=str)
-        if len(rendered) <= self.MAX_EXECUTION_STATE_CHARS:
-            return rendered
-
-        # Too large: drop whole low-priority sections (keeping the JSON valid)
-        # rather than cutting the string in the middle of a value.
-        dropped: list[str] = []
-        for key in self._EXECUTION_STATE_DROP_ORDER:
-            if key not in state:
-                continue
-            state.pop(key)
-            dropped.append(key)
-            state["omitted_for_space"] = list(dropped)
-            rendered = json.dumps(state, ensure_ascii=False, default=str)
-            if len(rendered) <= self.MAX_EXECUTION_STATE_CHARS:
-                return rendered
-
-        entries = state.get("workspace", {}).get("entries", [])
-        while entries and len(rendered) > self.MAX_EXECUTION_STATE_CHARS:
-            entries.pop()
-            state["workspace"]["truncated"] = True
-            rendered = json.dumps(state, ensure_ascii=False, default=str)
-        ledger = state.get("file_read_history", {})
-        ledger_items = ledger.get("items", [])
-        while ledger_items and len(rendered) > self.MAX_EXECUTION_STATE_CHARS:
-            ledger_items.pop()
-            ledger["shown_versions"] = len(ledger_items)
-            ledger["truncated"] = True
-            rendered = json.dumps(state, ensure_ascii=False, default=str)
-        return rendered
-
     def _populate_window(
         self,
         events: list[ContextEvent],
         task: dict[str, Any] | None,
-        workspace: str | None,
-        execution_state: str | None,
-        available_tool_names: set[str] | None = None,
     ) -> None:
         instruction = self.system_instruction
-        runtime_instruction = getattr(self, "config", {}).get("runtime_instruction", "")
+        runtime_instruction = self.config.get("runtime_instruction", "")
         if runtime_instruction:
             instruction += "\n" + str(runtime_instruction)
-        instruction_source = getattr(self, "runtime_instruction_source", None)
+
+        instruction_source = self.runtime_instruction_source
         if instruction_source is not None:
             transient_instruction = instruction_source()
             if transient_instruction:
                 instruction += "\n" + str(transient_instruction)
-        if getattr(self, "skill_registry", None) is not None and (
-            available_tool_names is None or "skill_read" in available_tool_names
-        ):
+
+        if self.skill_registry is not None:
             instruction += self.skill_registry.context()
-        if (
-            (getattr(self, "config", {}).get("runtime") or {}).get(
-                "completion_protocol"
-            )
-            == "explicit"
-            and available_tool_names is not None
-            and "task_finish" in available_tool_names
-        ):
-            instruction += (
-                "\nTask completion protocol: For a user-requested operation that requires "
-                "tools, continue until the operation is completed, blocked, or needs input. "
-                "Then call task_finish alone with the truthful outcome and supporting evidence. "
-                "For ordinary conversational questions that do not require tool use, answer "
-                "normally and do not call task_finish."
-            )
+
         self.window.set_system(instruction)
-        self.window.set_execution_state(execution_state)
-        self.window.set_runtime(workspace)
+        self.window.set_execution_state("")
+        self.window.set_runtime()
         self.window.set_conversation(self._build_conversation(events, task))
 
     def _serialize_for_compaction(
@@ -879,15 +582,13 @@ class Builder:
             ),
         }
 
-    def _fit_protocol(
-        self, system, requests, summary, groups, attachments=(), contributions=()
-    ):
+    def _fit_protocol(self, system, requests, summary, groups, contributions=()):
         contributions = list(contributions)
         fitted_window = copy(self.window)
 
         def render():
             history = [m for group in groups for m in group]
-            return [system, *requests, *summary, *contributions, *history, *attachments]
+            return [system, *requests, *summary, *contributions, *history]
 
         # Optional retrieval must not displace instructions or actual exchanges.
         if not self.tokenbudget.fits(render()):
@@ -917,12 +618,7 @@ class Builder:
                     break
                 # Trim optional system sections separately. The complete trusted
                 # instruction (including active runtime modes) is never sliced.
-                for field in (
-                    "experience",
-                    "learned_experience",
-                    "plan",
-                    "execution_state",
-                ):
+                for field in ("execution_state",):
                     value = getattr(fitted_window, field, "")
                     if value:
                         setattr(
@@ -987,87 +683,84 @@ class Builder:
 
     def build_context(
         self,
-        events,
-        task=None,
-        agent_state=None,
-        progress=None,
-        working_set=None,
-        observation=None,
-        recent_actions=None,
-        workspace=None,
-        learned_experience=None,
-        available_tool_names=None,
-        include_plan=True,
-        attachments=None,
+        events: list[ContextEvent],
+        task: dict[str, Any] | None = None,
         contributions=None,
-    ):
+    ) -> list[dict[str, Any]]:
+        """Build provider-ready messages from conversation events and optional retrievals.
+
+        Retrieval is deliberately performed by the caller (normally the Agent).
+        The Builder only renders the supplied events/task/contributions and fits
+        the result to the configured model context budget.
+        """
         task_key = str((task or {}).get("id", ""))
         if task_key != getattr(self, "_history_task", None):
             self._history_task = task_key
             self._requests = []
             self._remembered_requests = []
-        if not hasattr(self, "_history_summary"):
             self._history_summary = ""
             self._covered_groups = set()
-        state = self._compact_execution_state(
-            agent_state, progress, working_set, observation, recent_actions
-        )
-        self._populate_window(
-            events,
-            task,
-            workspace,
-            learned_experience,
-            state,
-            available_tool_names=available_tool_names,
-            include_plan=include_plan,
-        )
+
+        self._populate_window(events, task)
         messages = self.window.get_prompt()
         system = dict(messages[0])
         fresh = messages[1:]
-        fresh_ids = {m.get("_history_id") for m in fresh}
+        fresh_ids = {message.get("_history_id") for message in fresh}
         previous = (
             getattr(self, "_pending_history", []) if self.compaction_enabled else []
         )
         missing_ids = {
-            m.get("_history_id")
-            for m in previous
-            if m.get("_history_id") not in fresh_ids
+            message.get("_history_id")
+            for message in previous
+            if message.get("_history_id") not in fresh_ids
         }
-        combined = {m["_history_id"]: m for m in previous if m.get("_history_id")}
-        combined.update({m["_history_id"]: m for m in fresh if m.get("_history_id")})
+        combined = {
+            message["_history_id"]: message
+            for message in previous
+            if message.get("_history_id")
+        }
+        combined.update(
+            {
+                message["_history_id"]: message
+                for message in fresh
+                if message.get("_history_id")
+            }
+        )
         ordered = sorted(
-            combined.values(), key=lambda m: m.get("_history_order", (0, ""))
+            combined.values(),
+            key=lambda message: message.get("_history_order", (0, "")),
         )
         groups = self._message_groups(
-            ordered + [m for m in fresh if not m.get("_history_id")]
+            ordered + [message for message in fresh if not message.get("_history_id")]
         )
-        # Preserve chronological user/tool order, including operator steering.
+
         self._requests = []
         pending = []
         for group in groups:
             covered_events = all(
-                "event:" + str(m.get("_history_id")) in self._covered_groups
-                for m in group
+                "event:" + str(message.get("_history_id")) in self._covered_groups
+                for message in group
             )
             if (
                 self._group_key(group) not in self._covered_groups
                 and not covered_events
             ):
                 pending.append(group)
-        # Preserve earlier explicit steering when the database retrieval window
-        # advances, without re-appending it as a new instruction at the end.
-        missing = [g for g in self._remembered_requests if g not in pending]
-        pending = missing + pending
+
+        missing_requests = [
+            group for group in self._remembered_requests if group not in pending
+        ]
+        pending = missing_requests + pending
         for group in pending:
             if self._is_request(group) and group not in self._remembered_requests:
                 self._remembered_requests.append(group)
+
         summary = [self._summary_message()] if self._history_summary else []
         candidate = [
             system,
             *self._requests,
             *summary,
-            *[m for g in pending for m in g],
-            *(attachments or []),
+            *[message for group in pending for message in group],
         ]
         trigger = self.tokenbudget.budget * self.compaction_trigger_ratio
         if (
@@ -1076,24 +769,28 @@ class Builder:
                 self.tokenbudget.estimate_request_tokens(candidate) > trigger
                 or missing_ids
             )
-            and sum(not self._is_request(g) for g in pending)
+            and sum(not self._is_request(group) for group in pending)
             > (1 if missing_ids else 2)
         ):
-            # Incremental checkpoint: only the unconsumed prefix is summarized.
-            # Keep at least the two newest complete exchanges verbatim.
             split = max(1, len(pending) - 4)
             if missing_ids:
                 missing_end = max(
                     (
-                        i + 1
-                        for i, g in enumerate(pending)
-                        if any(m.get("_history_id") in missing_ids for m in g)
+                        index + 1
+                        for index, group in enumerate(pending)
+                        if any(
+                            message.get("_history_id") in missing_ids
+                            for message in group
+                        )
                     ),
                     default=0,
                 )
                 split = min(len(pending) - 1, max(split, missing_end))
+
             older, recent = pending[:split], pending[split:]
-            source = self._serialize_for_compaction([m for g in older for m in g])
+            source = self._serialize_for_compaction(
+                [message for group in older for message in group]
+            )
             if self._history_summary:
                 source = (
                     "Previous historical summary:\n"
@@ -1101,8 +798,10 @@ class Builder:
                     + "\nNew historical receipts:\n"
                     + source
                 )
+
             target = min(
-                self.compaction_target_tokens, max(128, self.tokenbudget.budget // 5)
+                self.compaction_target_tokens,
+                max(128, self.tokenbudget.budget // 5),
             )
             compacted = self.compactor.compact(
                 self._compaction_input(source),
@@ -1110,15 +809,16 @@ class Builder:
                 stop_event=getattr(self, "stop_event", None),
             )
             if not compacted:
-                # Preserve receipts if semantic summarization fails, rather than
-                # silently forgetting them or retaining an unbounded source cache.
                 receipts = []
                 for group in older:
                     for message in group:
                         if message.get("role") == "tool":
                             parsed = self._parse_json(message.get("content", ""))
                             receipts.append(
-                                {"tool": message.get("tool_name"), "receipt": parsed}
+                                {
+                                    "tool": message.get("tool_name"),
+                                    "receipt": parsed,
+                                }
                             )
                 if receipts:
                     compacted = fit_json(
@@ -1127,43 +827,66 @@ class Builder:
                             "prior_summary": self._history_summary,
                             "tool_receipts": receipts,
                         },
-                        max(256, int(target * self.tokenbudget.chars_per_token * 0.8)),
+                        max(
+                            256,
+                            int(
+                                target
+                                * self.tokenbudget.chars_per_token
+                                * 0.8
+                            ),
+                        ),
                     )
+
             if compacted:
-                limit = int(target * self.tokenbudget.chars_per_token * 0.8)
-                self._history_summary = self._head_tail(compacted, limit)
-                consumed = [g for g in older if not self._is_request(g)]
-                self._covered_groups.update(self._group_key(g) for g in consumed)
-                self._covered_groups.update(
-                    "event:" + str(m["_history_id"])
-                    for g in consumed
-                    for m in g
-                    if m.get("_history_id")
+                limit = int(
+                    target * self.tokenbudget.chars_per_token * 0.8
                 )
-                pending = [g for g in older if self._is_request(g)] + recent
+                self._history_summary = self._head_tail(compacted, limit)
+                consumed = [
+                    group for group in older if not self._is_request(group)
+                ]
+                self._covered_groups.update(
+                    self._group_key(group) for group in consumed
+                )
+                self._covered_groups.update(
+                    "event:" + str(message["_history_id"])
+                    for group in consumed
+                    for message in group
+                    if message.get("_history_id")
+                )
+                pending = [
+                    group for group in older if self._is_request(group)
+                ] + recent
                 summary = [self._summary_message()]
-        # Keep uncheckpointed complete tool exchanges until the next retrieval window;
-        # request text has a separate explicit-instruction retention path.
+
         self._pending_history = (
             deepcopy(
                 [
-                    m
-                    for g in pending
-                    for m in g
-                    if m.get("role") == "tool"
-                    or (m.get("role") == "assistant" and m.get("tool_calls"))
+                    message
+                    for group in pending
+                    for message in group
+                    if message.get("role") == "tool"
+                    or (
+                        message.get("role") == "assistant"
+                        and message.get("tool_calls")
+                    )
                 ]
             )
             if self.compaction_enabled
             else []
         )
+
         from backend.core.context.contributions import contribution_messages
 
         contributed = contribution_messages(
             contributions or (),
             max_chars=min(
                 6000,
-                int(self.tokenbudget.budget * self.tokenbudget.chars_per_token * 0.1),
+                int(
+                    self.tokenbudget.budget
+                    * self.tokenbudget.chars_per_token
+                    * 0.1
+                ),
             ),
         )
         return self._fit_protocol(
@@ -1171,6 +894,5 @@ class Builder:
             list(self._requests),
             summary,
             pending,
-            attachments or (),
             contributed,
         )
