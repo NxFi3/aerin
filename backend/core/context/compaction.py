@@ -1,4 +1,4 @@
-from backend.core.context.prompts.compactor import BuildCompactorPrompt
+from backend.core.prompts.compactor import BuildCompactorPrompt
 from backend.core.provider.LlmProviderManager import LlmProvider
 from backend.core.provider.invoke import invoke
 from backend.core.utils.logger import get_logger
