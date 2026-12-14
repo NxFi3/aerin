@@ -6,9 +6,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
-from src.tools.builtin.command_exec.process_manager import PROCESS_MANAGER
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
+from backend.core.tools.builtin.command_exec.process_manager import PROCESS_MANAGER
 
 _EXIT_CODE_HINTS: dict[str, dict[int, str]] = {
     "pytest": {
@@ -30,7 +30,7 @@ _EXIT_CODE_HINTS: dict[str, dict[int, str]] = {
 
 class CommandExec(Tool):
     """
-    Execute local commands for the Evana agent runtime.
+    Execute local commands for the Aerin runtime.
 
     Features:
         - Foreground command execution.
@@ -117,7 +117,7 @@ class CommandExec(Tool):
                 "default": DEFAULT_YIELD_TIME_MS,
                 "minimum": 0,
                 "maximum": MAX_YIELD_TIME_MS,
-                "x-daena-clamp": True,
+                "x-aerin-clamp": True,
             },
             "max_output_chars": {
                 "type": "integer",
@@ -128,7 +128,7 @@ class CommandExec(Tool):
                 "default": DEFAULT_MAX_OUTPUT_CHARS,
                 "minimum": MIN_OUTPUT_CHARS,
                 "maximum": MAX_OUTPUT_CHARS,
-                "x-daena-clamp": True,
+                "x-aerin-clamp": True,
             },
             "background": {
                 "type": "boolean",

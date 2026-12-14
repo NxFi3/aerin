@@ -47,7 +47,7 @@ class Operation:
 
 
 class StopToken:
-    """Also accepts Daena's child cancellation token (which only has is_set)."""
+    """Also accepts a child cancellation token (which only has is_set)."""
 
     def __init__(self, local, parent=None):
         self.local, self.parent = local, parent
@@ -125,7 +125,7 @@ def desktop_lock_path():
         os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY") or "default"
     )
     key = hashlib.sha256(identity.encode()).hexdigest()[:16]
-    root = private_directory(Path.home() / ".cache" / "daena-computer-use")
+    root = private_directory(Path.home() / ".cache" / "aerin-computer-use")
     return root / f"desktop-{key}.lock"
 
 

@@ -6,8 +6,8 @@ from uuid import uuid4
 from pathlib import Path
 from typing import Any
 
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
 
 
 class ReadFile(Tool):
@@ -84,7 +84,7 @@ class ReadFile(Tool):
                 "default": DEFAULT_MAX_OUTPUT_CHARS,
                 "minimum": MIN_OUTPUT_CHARS,
                 "maximum": MAX_OUTPUT_CHARS,
-                "x-daena-clamp": True,
+                "x-aerin-clamp": True,
             },
         },
         "required": ["file_path"],

@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
-from src.models.ContextEvent import ContextRole, ContextType
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
+from backend.core.models.ContextEvent import ContextRole, ContextType
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
 
 
 class ContextSearch(Tool):

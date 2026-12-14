@@ -7,8 +7,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
 
 
 class WriteFile(Tool):

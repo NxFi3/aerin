@@ -24,7 +24,7 @@ class BrowserSession:
         scope = config.get("profile_scope", "workspace")
         identity = str(session) if scope == "conversation" else "workspace:" + str(self.workspace)
         key = hashlib.sha256(identity.encode()).hexdigest()[:24]
-        self.root = self.workspace / ".daena" / "browser_use" / key
+        self.root = self.workspace / ".aerin" / "browser_use" / key
         self.config = config
         self.pw = self.browser = self.context = self.page = None
         self.attached = False

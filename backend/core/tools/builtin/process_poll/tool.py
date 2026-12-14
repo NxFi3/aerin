@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
-from src.tools.builtin.command_exec.process_manager import PROCESS_MANAGER
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
+from backend.core.tools.builtin.command_exec.process_manager import PROCESS_MANAGER
 
 
 class ProcessPoll(Tool):

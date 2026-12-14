@@ -55,7 +55,7 @@ class Tool(ABC):
 
         Models frequently serialize an integer as a string or choose a value
         as a numeric string. Range clamping is opt-in via the schema extension
-        ``x-daena-clamp: true``; adapters otherwise receive validation errors
+        ``x-aerin-clamp: true``; adapters otherwise receive validation errors
         for out-of-range values instead of silently changed requests.
         """
         normalized = dict(arguments or {})
@@ -88,7 +88,7 @@ class Tool(ABC):
                 if isinstance(value, int) and not isinstance(value, bool):
                     minimum = schema.get("minimum")
                     maximum = schema.get("maximum")
-                    clamp = schema.get("x-daena-clamp") is True
+                    clamp = schema.get("x-aerin-clamp") is True
                     if clamp and isinstance(minimum, int) and value < minimum:
                         value = minimum
                     if clamp and isinstance(maximum, int) and value > maximum:

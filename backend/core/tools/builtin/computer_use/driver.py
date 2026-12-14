@@ -134,7 +134,7 @@ def session_label_from_id(value: str | None) -> str:
     raw = str(value or "default")
     label = re.sub(r"[^A-Za-z0-9_-]+", "-", raw).strip("-")[:32] or "default"
     digest = hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest()[:8]
-    return f"daena-{label[:20]}-{digest}"
+    return f"aerin-{label[:20]}-{digest}"
 
 
 def _read_process_environment(proc_root: Path = Path("/proc")) -> list[dict[str, str]]:
@@ -262,7 +262,7 @@ def _desktop_session_environment() -> dict[str, str]:
     if not env.get("DISPLAY") and not env.get("WAYLAND_DISPLAY"):
         raise CuaDriverError(
             "Cua Driver is not running and no active graphical session could be found. "
-            "Run Daena from the logged-in desktop session, or start Cua Driver there."
+            "Run Aerin from the logged-in desktop session, or start Cua Driver there."
         )
     if not env.get("XDG_RUNTIME_DIR"):
         raise CuaDriverError(
@@ -572,7 +572,7 @@ def pointer_state_path(workspace_root: str | Path, session_label: str) -> Path:
     session_key = hashlib.sha256(str(session_label).encode("utf-8")).hexdigest()[:16]
     return (
         Path(workspace_root).expanduser().resolve()
-        / ".daena"
+        / ".aerin"
         / "computer_use"
         / f"pointer_{session_key}.json"
     )

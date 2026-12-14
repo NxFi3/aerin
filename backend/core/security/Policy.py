@@ -41,14 +41,12 @@ DEFAULT_ALLOWED_TOOLS = {
     "web_fetch",
     "skill_list",
     "skill_read",
-    "subagent",
     "task_finish",
     "make_directory",
     "computer_use",
     "browser_use",
     "context_search",
     "edit_file",
-    "explore",
     "glob",
     "grep",
     "list_dir",
@@ -190,18 +188,24 @@ class SecurityPolicy:
         if ("patch" in args) == ("edits" in args):
             return SecurityDecision(False, "Provide exactly one of patch or edits.", "patch_arguments")
         if "edits" in args:
+            edits = args["edits"]
+            if not isinstance(edits, list) or not edits:
+                return SecurityDecision(
+                    False, "edits must be a non-empty list.", "patch_arguments"
+                )
             try:
-                from src.tools.builtin.applypatch.applypatch import ApplyPatch
-                edits = ApplyPatch()._parse_edits(args["edits"])
-            except (ValueError, TypeError) as exc:
-                return SecurityDecision(False, str(exc), "patch_arguments")
-            try:
-                if self.workspace_only:
-                    for edit in edits:
+                for edit in edits:
+                    if not isinstance(edit, dict) or not isinstance(edit.get("path"), str):
+                        raise ValueError("Each edit must contain a string path.")
+                    if self.workspace_only:
                         sandbox.resolve(edit["path"])
             except (PermissionError, ValueError, TypeError) as exc:
                 return SecurityDecision(False, str(exc), "workspace_boundary")
-            return SecurityDecision(True, "Structured edit targets are inside the workspace.", "workspace_patch")
+            return SecurityDecision(
+                True,
+                "Structured edit targets are inside the workspace.",
+                "workspace_patch",
+            )
         patch = args.get("patch")
         if not isinstance(patch, str) or not patch.strip():
             return SecurityDecision(False, "patch is required.", "patch_required")

@@ -19,7 +19,7 @@ class ToolRegistry:
     directory and discovers concrete Tool subclasses defined there.
     """
 
-    PACKAGE_ROOT = "src.tools.builtin"
+    PACKAGE_ROOT = "backend.core.tools.builtin"
 
     def __init__(self):
         self.tools_path = Path(__file__).parent / "builtin"

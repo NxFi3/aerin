@@ -103,7 +103,7 @@ class SkillRegistry:
         roots = []
         if self.config.get("include_builtin", True):
             roots.append(Path(__file__).parent / "builtin")
-        roots.append(self.workspace / ".daena" / "skills")
+        roots.append(self.workspace / ".aerin" / "skills")
         for entry in self.config.get("directories", []):
             root = Path(entry).expanduser()
             roots.append(root if root.is_absolute() else self.workspace / root)

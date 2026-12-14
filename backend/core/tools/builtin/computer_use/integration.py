@@ -1,6 +1,6 @@
 """Attach one current desktop observation before context budgeting/provider encoding."""
 
-from src.engine.runtime_config import provider_name
+from backend.core.provider.runtime_config import provider_name
 
 import base64
 import json
@@ -73,7 +73,7 @@ def observation_message(observation, provider, workspace):
     if image_path:
         try:
             path = Path(image_path).resolve()
-            root = Path(workspace).resolve() / ".daena" / "computer_use"
+            root = Path(workspace).resolve() / ".aerin" / "computer_use"
             if not path.is_relative_to(root):
                 raise ComputerError(
                     "invalid_image_reference",

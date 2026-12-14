@@ -367,7 +367,7 @@ class CuaBackend:
 
 
 def create_backend(name=None):
-    name = name or os.environ.get("DAENA_COMPUTER_BACKEND", "cua")
+    name = name or os.environ.get("AERIN_COMPUTER_BACKEND", "cua")
     if name == "cua":
         return CuaBackend()
     if name == "x11":

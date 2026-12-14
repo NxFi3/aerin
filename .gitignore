@@ -39,6 +39,7 @@ Thumbs.db
 *.log
 
 # Local data
+.aerin/
 data/
 models/
 cache/

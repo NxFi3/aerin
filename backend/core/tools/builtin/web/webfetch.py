@@ -5,8 +5,8 @@ import re
 from io import BytesIO
 from typing import Any
 
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
 
 from .httpclient import (
     DEFAULT_MAX_BYTES,

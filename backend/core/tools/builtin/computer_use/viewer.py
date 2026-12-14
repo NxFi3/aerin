@@ -65,8 +65,8 @@ class Canvas(QGraphicsView):
 class Viewer(QMainWindow):
     def __init__(self, workspace):
         super().__init__()
-        self.root = Path(workspace).expanduser().resolve() / ".daena" / "computer_use"
-        self.setWindowTitle("Daena · Computer Use Observatory")
+        self.root = Path(workspace).expanduser().resolve() / ".aerin" / "computer_use"
+        self.setWindowTitle("Aerin · Computer Use")
         self.resize(1360, 900)
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#0c101a; color:#e9edf7; font-family:'DejaVu Sans'; font-size:13px; }
@@ -83,7 +83,7 @@ class Viewer(QMainWindow):
         layout = QVBoxLayout(root)
         layout.setContentsMargins(22, 20, 22, 18)
         header = QHBoxLayout()
-        title = QLabel("◈  DAENA  /  COMPUTER USE")
+        title = QLabel("◈  AERIN  /  COMPUTER USE")
         title.setObjectName("title")
         header.addWidget(title)
         header.addStretch()

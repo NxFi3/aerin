@@ -474,9 +474,8 @@ class Builder:
         if isinstance(working_set, dict):
             if working_set.get("file_read_history"):
                 state["file_read_history"] = working_set["file_read_history"]
-            for key in ("subagents", "active_process_ids"):
-                if key in working_set:
-                    state[key] = working_set[key]
+            if "active_process_ids" in working_set:
+                state["active_process_ids"] = working_set["active_process_ids"]
             phase = working_set.get("execution_phase")
             if phase:
                 state["phase"] = str(phase).strip()

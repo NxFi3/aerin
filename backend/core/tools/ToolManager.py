@@ -102,7 +102,6 @@ class ToolManager:
 
     def set_workspace(self, directory: str) -> None:
         self._workspace_root = Path(directory).expanduser().resolve()
-        self.subagents.set_workspace(directory)
         self.skills.set_workspace(directory)
         self.security.set_workspace(directory)
 
@@ -118,7 +117,6 @@ class ToolManager:
         self.cleanup_errors.clear()
         cleanup = [
             ("processes", lambda: self.process_manager.close(discard_output=True)),
-            ("subagents", self.subagents.close),
         ]
         for index, server in enumerate(self._mcp_servers):
             cleanup.append((f"mcp_server_{index}", server.close))
@@ -183,8 +181,6 @@ class ToolManager:
                 config_setter(self.config)
             if hasattr(tool, "skill_registry"):
                 tool.skill_registry = self.skills
-            if hasattr(tool, "subagent_manager"):
-                tool.subagent_manager = self.subagents
 
             process_setter = getattr(tool, "set_process_manager", None)
             if callable(process_setter):
@@ -249,8 +245,6 @@ class ToolManager:
                 != "explicit"
             ):
                 continue
-            if name == "subagent" and not self.subagents.enabled:
-                continue
             visible.append(definition)
 
         return visible
@@ -267,7 +261,6 @@ class ToolManager:
             "make_directory",
             "skill_list",
             "skill_read",
-            "subagent",
             "task_finish",
         }
     )
@@ -902,7 +895,7 @@ class ToolManager:
                 if (
                     toolcall.name in {"skill_list", "skill_read"}
                     and not self.skills.enabled
-                ) or (toolcall.name == "subagent" and not self.subagents.enabled):
+                ):
                     toolcall.approved = False
                     toolcall.security_reason = (
                         "This feature is disabled by host configuration."

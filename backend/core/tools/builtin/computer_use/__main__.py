@@ -12,7 +12,7 @@ from .backend import create_backend
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Daena Computer Use: snapshot-bound desktop control"
+        description="Aerin Computer Use: snapshot-bound desktop control"
     )
     parser.add_argument("--workspace", default=str(Path.cwd()))
     parser.add_argument("--backend", choices=["cua", "x11"], default=None)

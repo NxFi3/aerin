@@ -82,7 +82,7 @@ class StdioMCPServer:
                 {
                     "protocolVersion": "2025-03-26",
                     "capabilities": {},
-                    "clientInfo": {"name": "daena", "version": "0.6"},
+                    "clientInfo": {"name": "aerin", "version": "0.6"},
                 },
             )
             self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})

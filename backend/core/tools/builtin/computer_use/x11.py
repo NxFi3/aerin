@@ -31,7 +31,7 @@ class X11Backend:
         if self._wayland_session():
             raise ComputerError(
                 "native_wayland_unavailable",
-                "This X11 backend cannot enumerate or control native Wayland windows. No eligible Xwayland windows were found; this does not mean the user's app is closed or uninstalled. Installing another app or retrying capture will not add native Wayland support. Use a supported native Wayland backend, or log out and select an X11/Xorg desktop session before restarting Daena. Setting DAENA_COMPUTER_BACKEND=x11 does not change the desktop session.",
+                "This X11 backend cannot enumerate or control native Wayland windows. No eligible Xwayland windows were found; this does not mean the user's app is closed or uninstalled. Installing another app or retrying capture will not add native Wayland support. Use a supported native Wayland backend, or log out and select an X11/Xorg desktop session before restarting Aerin. Setting AERIN_COMPUTER_BACKEND=x11 does not change the desktop session.",
             )
 
     def capabilities(self, session=None, window=None):

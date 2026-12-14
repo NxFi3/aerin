@@ -1,12 +1,12 @@
 """Pin one compact current browser observation; screenshots are explicitly requested."""
 
-from src.engine.runtime_config import provider_name
+from backend.core.provider.runtime_config import provider_name
 
 import base64
 import json
 from pathlib import Path
 
-from src.context.payloads import fit_json
+from backend.core.context.payloads import fit_json
 
 
 def browser_messages(loop, available_tools):
@@ -21,7 +21,7 @@ def browser_messages(loop, available_tools):
     if image_ref:
         try:
             path = Path(image_ref).resolve()
-            root = tool.workspace_root / ".daena" / "browser_use"
+            root = tool.workspace_root / ".aerin" / "browser_use"
             if not path.is_relative_to(root) or path.stat().st_size > 20_000_000:
                 raise ValueError("Invalid browser screenshot reference.")
             encoded = base64.b64encode(path.read_bytes()).decode("ascii")
@@ -56,7 +56,7 @@ def browser_messages(loop, available_tools):
 
 
 def interaction_messages(loop, available_tools):
-    from src.tools.builtin.computer_use.integration import desktop_messages
+    from backend.core.tools.builtin.computer_use.integration import desktop_messages
 
     if getattr(loop, "_active_ui_tool", None) != "computer_use":
         messages = browser_messages(loop, available_tools)

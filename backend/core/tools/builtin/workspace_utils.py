@@ -7,7 +7,7 @@ from pathlib import Path
 SKIP_DIRECTORIES = frozenset(
     {
         ".git",
-        ".daena",
+        ".aerin",
         "__pycache__",
         ".venv",
         "venv",

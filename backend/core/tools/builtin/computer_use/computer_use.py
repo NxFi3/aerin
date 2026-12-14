@@ -138,12 +138,12 @@ class ComputerUseTool(Tool):
             else "default"
         )
         identity = str(self.workspace_root) + ":" + str(value or "default")
-        return "daena-" + hashlib.sha256(identity.encode()).hexdigest()[:24]
+        return "aerin-" + hashlib.sha256(identity.encode()).hexdigest()[:24]
 
     @property
     def root(self):
         return private_directory(
-            self.workspace_root / ".daena" / "computer_use" / self.session
+            self.workspace_root / ".aerin" / "computer_use" / self.session
         )
 
     def _state(self):
@@ -188,7 +188,7 @@ class ComputerUseTool(Tool):
         }
         if image:
             metadata.update(image_ref=image, image_mime_type="image/png")
-        # This is what Daena's generic context builder retains. Keep the controls
+        # This is what Aerin's context builder retains. Keep the controls
         # and image reference here, not only in a truncated summary.
         evidence = compact_evidence(content)
         if isinstance(evidence.get("observation"), dict):

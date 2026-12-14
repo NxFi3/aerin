@@ -8,9 +8,9 @@ from pathlib import Path
 import threading
 import time
 
-from src.models.ToolResult import ToolResult
-from src.tools.Tool import Tool
-from src.context.payloads import fit_json
+from backend.core.models.ToolResult import ToolResult
+from backend.core.tools.Tool import Tool
+from backend.core.context.payloads import fit_json
 from .contracts import BrowserError, SCHEMA, validate, validate_config
 from .engine import BrowserSession
 
@@ -120,7 +120,7 @@ class BrowserUseTool(Tool):
                 loop.close()
 
         self._identity = identity
-        self._thread = threading.Thread(target=run, name="daena-browser", daemon=True)
+        self._thread = threading.Thread(target=run, name="aerin-browser", daemon=True)
         self._thread.start()
         ready.wait(5)
         if self._loop is None:

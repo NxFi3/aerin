@@ -18,7 +18,7 @@ class _OutputSpool:
     """Independent file descriptions: reading must never seek the child's writer."""
 
     def __init__(self):
-        self._directory = tempfile.TemporaryDirectory(prefix="daena-process-")
+        self._directory = tempfile.TemporaryDirectory(prefix="aerin-process-")
         path = Path(self._directory.name) / "output"
         self._writer = path.open("w+b", buffering=0)
         self._reader = path.open("rb", buffering=0)
@@ -85,7 +85,7 @@ def _set_parent_death_signal() -> None:
 
 
 class ProcessManager:
-    """Own the lifecycle of Daena-managed local processes.
+    """Own the lifecycle of Aerin-managed local processes.
 
     A process can remain alive after its initial command call returns. The
     manager gives it an opaque process_id so later tool calls can poll, write
@@ -340,7 +340,7 @@ class ProcessManager:
                 entry.write_lock.release()
                 done.set()
 
-        writer = threading.Thread(target=deliver, name="daena-stdin", daemon=True)
+        writer = threading.Thread(target=deliver, name="aerin-stdin", daemon=True)
         try:
             writer.start()
         except Exception:
@@ -499,7 +499,7 @@ class ProcessManager:
         reader = threading.Thread(
             target=self._read_pty,
             args=(entry,),
-            name=f"daena-pty-{process_id}",
+            name=f"aerin-pty-{process_id}",
             daemon=True,
         )
         entry.pty_reader_thread = reader
