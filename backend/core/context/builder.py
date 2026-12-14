@@ -833,22 +833,14 @@ class Builder:
                         },
                         max(
                             256,
-                            int(
-                                target
-                                * self.tokenbudget.chars_per_token
-                                * 0.8
-                            ),
+                            int(target * self.tokenbudget.chars_per_token * 0.8),
                         ),
                     )
 
             if compacted:
-                limit = int(
-                    target * self.tokenbudget.chars_per_token * 0.8
-                )
+                limit = int(target * self.tokenbudget.chars_per_token * 0.8)
                 self._history_summary = self._head_tail(compacted, limit)
-                consumed = [
-                    group for group in older if not self._is_request(group)
-                ]
+                consumed = [group for group in older if not self._is_request(group)]
                 self._covered_groups.update(
                     self._group_key(group) for group in consumed
                 )
@@ -858,9 +850,7 @@ class Builder:
                     for message in group
                     if message.get("_history_id")
                 )
-                pending = [
-                    group for group in older if self._is_request(group)
-                ] + recent
+                pending = [group for group in older if self._is_request(group)] + recent
                 summary = [self._summary_message()]
 
         self._pending_history = (
@@ -871,8 +861,7 @@ class Builder:
                     for message in group
                     if message.get("role") == "tool"
                     or (
-                        message.get("role") == "assistant"
-                        and message.get("tool_calls")
+                        message.get("role") == "assistant" and message.get("tool_calls")
                     )
                 ]
             )
@@ -885,16 +874,15 @@ class Builder:
             similar_memory_contributions,
         )
 
-        retrieved = [*(contributions or ()), *similar_memory_contributions(similar_memories)]
+        retrieved = [
+            *(contributions or ()),
+            *similar_memory_contributions(similar_memories),
+        ]
         contributed = contribution_messages(
             retrieved,
             max_chars=min(
                 6000,
-                int(
-                    self.tokenbudget.budget
-                    * self.tokenbudget.chars_per_token
-                    * 0.1
-                ),
+                int(self.tokenbudget.budget * self.tokenbudget.chars_per_token * 0.1),
             ),
         )
         return self._fit_protocol(
