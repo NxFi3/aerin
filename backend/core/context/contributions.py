@@ -70,7 +70,7 @@ def similar_memory_contributions(values):
                     id=str(item.id),
                     source="ltm",
                     kind=str(item.mem_type or "memory"),
-                    content=content + "\\n[Memory metadata] " + json.dumps(
+                    content=content + "\n[Memory metadata] " + json.dumps(
                         metadata, ensure_ascii=False, default=str
                     ),
                 )
