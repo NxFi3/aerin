@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from copy import deepcopy
 from inspect import isawaitable
 from typing import Any, Callable
@@ -176,7 +177,22 @@ class LlmProvider:
         on_event: Callable[[dict[str, Any]], None] | None = None,
         stop_event: Any | None = None,
     ) -> LLMResult:
-        """Blocking generation API for the synchronous context/runtime layer."""
+        """Blocking API for synchronous callers.
+
+        Calls from a thread with an active event loop are rejected. Async
+        callers (including Jupyter) must use agenerate() instead.
+        """
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+        else:
+            raise RuntimeError(
+                "LlmProvider.generate() is synchronous and cannot be awaited. "
+                "Inside an async function or Jupyter notebook, use "
+                "'await llm.agenerate(messages, ...)' instead."
+            )
+
         inputs = self._build_input(
             messages, tools, images, options, on_event, stop_event
         )

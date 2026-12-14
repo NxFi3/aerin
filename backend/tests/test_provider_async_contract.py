@@ -155,22 +155,26 @@ def test_manager_uses_native_async_ollama_path(monkeypatch):
     asyncio.run(caller())
 
 
-def test_manager_sync_api_works_inside_running_event_loop(monkeypatch):
+def test_manager_sync_api_rejects_running_event_loop_with_async_guidance():
+    import pytest
+
     manager = LlmProvider({"llm": {"provider": "ollama", "provider_config": {}}})
-    expected = LLMResult(
-        "answer", {"role": "assistant", "content": "answer"}, [], None, 1
-    )
-
-    async def fake_request(inputs):
-        return expected
-
-    monkeypatch.setattr(manager.model, "_request", fake_request)
 
     async def caller():
-        # Synchronous callers remain supported even in Jupyter's active loop.
-        assert manager.generate([{"role": "user", "content": "hello"}]) is expected
+        with pytest.raises(RuntimeError, match=r"await llm\.agenerate"):
+            manager.generate([{"role": "user", "content": "hello"}])
 
     asyncio.run(caller())
+
+
+def test_manager_sync_api_still_works_outside_running_event_loop():
+    manager = LlmProvider({"llm": {"provider": "ollama", "provider_config": {}}})
+    manager.model = _FakeProvider()
+    manager.provider_name = "fake"
+
+    result = manager.generate([{"role": "user", "content": "hello"}])
+
+    assert result.response == "sync"
 
 
 def test_explicit_completion_protocol_is_only_added_when_finish_tool_is_available():
