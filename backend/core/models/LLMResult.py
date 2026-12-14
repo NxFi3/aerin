@@ -1,12 +1,14 @@
-#src/Engine/llmManagment/LLMResult.py
+"""Canonical result returned by every LLM provider."""
 
 from dataclasses import dataclass
-from typing import Any , Dict
-@dataclass
+from typing import Any
+
+
+@dataclass(slots=True)
 class LLMResult:
     response: str
-    message: Dict #raw output
-    tool_calls: list
+    message: dict[str, Any]
+    tool_calls: list[dict[str, Any]]
     thinking: str | None
     usage: int
     raw: Any = None

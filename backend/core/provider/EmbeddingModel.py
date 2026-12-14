@@ -1,4 +1,4 @@
-from src.utils.logger import get_logger
+from core.utils.logger import get_logger
 from sentence_transformers import SentenceTransformer
 import numpy as np
 

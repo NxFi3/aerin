@@ -1,100 +1,75 @@
-# src/Engine/providers/Registry.py
+"""Discovery and registration of built-in LLM provider adapters."""
 
-from pathlib import Path
+from __future__ import annotations
+
 import importlib
 import inspect
-from utils.logger import get_logger
+from pathlib import Path
+
 from core.provider.providers.ProviderBase import ProviderBase
+from core.utils.logger import get_logger
 
 
 class ProviderRegistry:
+    """Discover provider packages exposing a ProviderBase subclass in __all__."""
 
-    def __init__(self):
-        self.providers_path = Path(__file__).parent / "builtin"
-        self.logger = get_logger("[PROVIDERREGISTRY]")
-        self.providers = {}
+    def __init__(self, providers_path: Path | str | None = None) -> None:
+        self.providers_path = Path(providers_path) if providers_path else Path(__file__).parent / "builtin"
+        self.logger = get_logger("PROVIDERREGISTRY")
+        self.providers: dict[str, ProviderBase] = {}
 
-    def _discover_providers(self):
-
-        discovered_providers = []
+    def _discover_providers(self) -> list[ProviderBase]:
+        discovered: list[ProviderBase] = []
+        if not self.providers_path.is_dir():
+            self.logger.warning("Provider directory does not exist: %s", self.providers_path)
+            return discovered
 
         for item in sorted(self.providers_path.iterdir()):
-
-            if not item.is_dir():
+            if not item.is_dir() or item.name.startswith("_") or not (item / "__init__.py").is_file():
                 continue
-
-            if item.name.startswith("_"):
-                continue
-
-            self.logger.info(f"Found provider package: {item.name}")
-            module_name = f"src.engine.providers.builtin.{item.name}"
-
+            module_name = f"core.provider.providers.builtin.{item.name}"
             try:
                 module = importlib.import_module(module_name)
-
-            except Exception as e:
-                self.logger.warning(
-                    f"Failed to load provider package " f"'{item.name}': {e}"
-                )
-                continue
-            self.logger.info(f"Loaded module: {module}")
-            if not hasattr(module, "__all__"):
-                self.logger.warning(f"Skipping '{item.name}': " f"__all__ not found")
+            except Exception:
+                self.logger.exception("Failed to import provider package %s", item.name)
                 continue
 
-            self.logger.info(f"Exports: {module.__all__}")
+            exports = getattr(module, "__all__", None)
+            if not isinstance(exports, (list, tuple)):
+                self.logger.warning("Skipping %s: package must define __all__", item.name)
+                continue
 
-            for export_name in module.__all__:
+            for export_name in exports:
                 obj = getattr(module, export_name, None)
-
-                if obj is None:
-                    self.logger.warning(
-                        f"Skipping '{export_name}': " f"not found in module"
-                    )
+                if not inspect.isclass(obj) or not issubclass(obj, ProviderBase) or inspect.isabstract(obj):
+                    self.logger.warning("Skipping invalid provider export %s.%s", item.name, export_name)
                     continue
-
-                if not inspect.isclass(obj):
-                    self.logger.warning(f"Skipping '{export_name}': " f"not a class")
-                    continue
-                if not issubclass(obj, ProviderBase):
-                    self.logger.warning(f"Skipping '{export_name}': " f"not a provider")
-                    continue
-
-                if inspect.isabstract(obj):
-                    self.logger.warning(
-                        f"Skipping '{export_name}': " f"provider is abstract"
-                    )
-                    continue
-
-                self.logger.info(f"Found provider class: {obj}")
                 try:
                     provider = obj()
-
-                except Exception as e:
-                    self.logger.error(f"Failed to instantiate " f"'{export_name}': {e}")
+                except Exception:
+                    self.logger.exception("Could not instantiate provider %s", export_name)
                     continue
+                if not isinstance(provider.name, str) or not provider.name.strip():
+                    self.logger.warning("Skipping provider with empty name: %s", export_name)
+                    continue
+                discovered.append(provider)
+        return discovered
 
-                self.logger.info(f"Instantiated: " f"{provider.name}")
-
-                discovered_providers.append(provider)
-
-        return discovered_providers
-
-    def discover(self):
-        # Rebuild the registry from the current provider packages so a failed
-        # or removed provider cannot remain available in a long-lived runtime.
+    def discover(self) -> list[str]:
+        """Rebuild registry; duplicate provider names are rejected explicitly."""
         self.providers.clear()
+        for provider in self._discover_providers():
+            name = provider.name.strip().lower()
+            if name in self.providers:
+                self.logger.error("Duplicate provider name %r; ignoring %s", name, type(provider).__name__)
+                continue
+            provider.name = name
+            self.providers[name] = provider
+        self.logger.info("Discovered %d provider(s): %s", len(self.providers), sorted(self.providers))
+        return sorted(self.providers)
 
-        discovered_providers = self._discover_providers()
+    def is_available(self, providername: str) -> bool:
+        return str(providername).strip().lower() in self.providers
 
-        for provider in discovered_providers:
-            self.providers[provider.name] = provider
-
-        self.logger.info(f"Discovered {len(self.providers)} provider(s)")
-        return list(self.providers.keys())
-
-    def is_available(self, providername: str):
-        return providername in self.providers
-
-    def get(self, providername: str):
-        return self.providers.get(providername)
+    def get(self, providername: str) -> ProviderBase | None:
+        return self.providers.get(str(providername).strip().lower())

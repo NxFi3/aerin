@@ -94,8 +94,10 @@ class ToolResult:
 
         if len(serialized) <= limit:
             return serialized
-        from src.context.payloads import fit_json
-        return fit_json(value, limit)
+        # Keep this core model independent from the full context package. A
+        # compact serialized fallback is sufficient for diagnostic evidence.
+        suffix = "... [truncated]"
+        return serialized[: max(0, limit - len(suffix))] + suffix
 
     @staticmethod
     def _last_meaningful_line(text: str) -> str:

@@ -7,13 +7,17 @@ import time
 from typing import Any, Callable, ClassVar
 
 import httpx
-import ollama
+
+try:
+    import ollama
+except ImportError:  # Keep the adapter discoverable when its optional SDK is absent.
+    ollama = None
 
 from core.provider.providers.ProviderBase import ProviderBase
 from core.provider.errors import OutputTokenLimitError
 from core.models.LLMInput import LLMInput
 from core.models.LLMResult import LLMResult
-from utils.logger import get_logger
+from core.utils.logger import get_logger
 
 logger = get_logger("[OLLAMA]")
 
@@ -175,6 +179,8 @@ class OllamaProvider(ProviderBase):
         return asyncio.run(self._request(inputs))
 
     async def _request(self, inputs: LLMInput) -> LLMResult:
+        if ollama is None:
+            raise RuntimeError("Install the optional 'ollama' Python package to use this provider")
         options = {**self.defaultConfig, **(inputs.options or {})}
         think = self._resolve_think(options)
 

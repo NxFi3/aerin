@@ -10,16 +10,16 @@ from uuid import uuid4
 
 import httpx
 
-from src.engine.providers.ProviderBase import ProviderBase
-from src.engine.errors import OutputTokenLimitError
-from src.engine.transport import (
+from core.provider.providers.ProviderBase import ProviderBase
+from core.provider.errors import OutputTokenLimitError
+from core.provider.transport import (
     canonical_messages,
     emit,
     remote_options,
     seconds,
     supervise,
 )
-from src.models.LLMResult import LLMResult
+from core.models.LLMResult import LLMResult
 
 
 class GroqProvider(ProviderBase):
