@@ -91,7 +91,10 @@ class SearxngBackend(SearchBackend):
     name = "searxng"
 
     def __init__(self) -> None:
-        self.base_url = os.environ.get("EVANA_SEARXNG_URL", "").strip().rstrip("/")
+        self.base_url = (
+            os.environ.get("AERIN_SEARXNG_URL")
+            or os.environ.get("EVANA_SEARXNG_URL", "")
+        ).strip().rstrip("/")
 
     def is_available(self) -> bool:
         return self.base_url.startswith(("http://", "https://"))
@@ -293,9 +296,10 @@ class DdgsBackend(SearchBackend):
 
 def select_backends() -> list[SearchBackend]:
     """
-    Backends in the order they are tried.
+    Return the preferred backend first, then the other backend as fallback.
 
-    EVANA_SEARCH_BACKEND = auto (default) | searxng | ddgs
+    AERIN_SEARCH_BACKEND = auto (default) | searxng | ddgs.
+    EVANA_SEARCH_BACKEND remains supported for backward compatibility.
     """
 
     available = {
@@ -303,12 +307,16 @@ def select_backends() -> list[SearchBackend]:
         "ddgs": DdgsBackend(),
     }
 
-    choice = os.environ.get("EVANA_SEARCH_BACKEND", "auto").strip().lower()
+    choice = (
+        os.environ.get("AERIN_SEARCH_BACKEND")
+        or os.environ.get("EVANA_SEARCH_BACKEND")
+        or "auto"
+    ).strip().lower()
 
+    ordered = [available["searxng"], available["ddgs"]]
     if choice in available:
-        return [available[choice]]
+        preferred = available[choice]
+        ordered.remove(preferred)
+        ordered.insert(0, preferred)
 
-    return [
-        available["searxng"],
-        available["ddgs"],
-    ]
+    return ordered
